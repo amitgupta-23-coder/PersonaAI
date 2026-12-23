@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
@@ -6,11 +7,13 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 load_dotenv()
 st.set_page_config(page_title="Mood Room", page_icon="🎭", initial_sidebar_state="expanded")
 
-
 @st.cache_resource
 def get_model():
-    return ChatGroq(model="openai/gpt-oss-120b")
-
+    api_key = os.getenv("GROQ_API_KEY") or st.secrets["GROQ_API_KEY"]
+    return ChatGroq(
+        model="openai/gpt-oss-120b",
+        api_key=api_key
+    )
 
 # name: (description, system prompt, accent, background, panel, bot bubble)
 MOODS = {
