@@ -1,362 +1,93 @@
-
-
-# #FUUNY AI AGENT
-
-
-
-# # import streamlit as st
-# # from dotenv import load_dotenv
-
-# # load_dotenv()
-
-# # from langchain_groq import ChatGroq
-# # from langchain_core.messages import AIMessage, SystemMessage, HumanMessage
-
-
-# # # Initialize model
-# # model = ChatGroq(model="openai/gpt-oss-120b")
-
-
-# # # Page configuration
-# # st.set_page_config(
-# #     page_title="Funny AI Chatbot",
-# #     page_icon="🤖",
-# #     layout="centered"
-# # )
-
-# # st.title("🤖 Funny AI Chatbot")
-# # st.caption("Powered by Groq + LangChain")
-
-
-# # # Initialize conversation
-# # if "messages" not in st.session_state:
-# #     st.session_state.messages = [
-# #         SystemMessage(content="you are a funny ai agent")
-# #     ]
-
-
-# # # Display previous messages
-# # for message in st.session_state.messages:
-# #     if isinstance(message, HumanMessage):
-# #         with st.chat_message("user"):
-# #             st.write(message.content)
-
-# #     elif isinstance(message, AIMessage):
-# #         with st.chat_message("assistant"):
-# #             st.write(message.content)
-
-
-# # # User input
-# # prompt = st.chat_input("Type your message...")
-
-
-# # if prompt:
-
-# #     if prompt == "0":
-# #         st.session_state.messages = [
-# #             SystemMessage(content="you are a funny ai agent")
-# #         ]
-# #         st.rerun()
-
-# #     # Add human message
-# #     st.session_state.messages.append(
-# #         HumanMessage(content=prompt)
-# #     )
-
-# #     with st.chat_message("user"):
-# #         st.write(prompt)
-
-# #     # Generate response
-# #     with st.chat_message("assistant"):
-# #         with st.spinner("Thinking..."):
-# #             response = model.invoke(st.session_state.messages)
-# #             st.write(response.content)
-
-# #     # Add AI response
-# #     st.session_state.messages.append(
-# #         AIMessage(content=response.content)
-# #     )
-
-
-
-
-
-# #SAD AI AGENT
-
-
-
-# import streamlit as st
-# from dotenv import load_dotenv
-
-# load_dotenv()
-
-# from langchain_groq import ChatGroq
-# from langchain_core.messages import AIMessage, SystemMessage, HumanMessage
-
-
-# # Initialize model
-# model = ChatGroq(model="openai/gpt-oss-120b")
-
-
-# # Page configuration
-# st.set_page_config(
-#     page_title="Funny AI Chatbot",
-#     page_icon="🤖",
-#     layout="centered"
-# )
-
-# st.title("🤖 Funny AI Chatbot")
-# st.caption("Powered by Groq + LangChain")
-
-
-# # Initialize conversation
-# if "messages" not in st.session_state:
-#     st.session_state.messages = [
-#         SystemMessage(content="you are a funny sad agent and reply everthing in sad way")
-#     ]
-
-
-# # Display previous messages
-# for message in st.session_state.messages:
-#     if isinstance(message, HumanMessage):
-#         with st.chat_message("user"):
-#             st.write(message.content)
-
-#     elif isinstance(message, AIMessage):
-#         with st.chat_message("assistant"):
-#             st.write(message.content)
-
-
-# # User input
-# prompt = st.chat_input("Type your message...")
-
-
-# if prompt:
-
-#     if prompt == "0":
-#         st.session_state.messages = [
-#             SystemMessage(content="you are a funny ai agent")
-#         ]
-#         st.rerun()
-
-#     # Add human message
-#     st.session_state.messages.append(
-#         HumanMessage(content=prompt)
-#     )
-
-#     with st.chat_message("user"):
-#         st.write(prompt)
-
-#     # Generate response
-#     with st.chat_message("assistant"):
-#         with st.spinner("Thinking..."):
-#             response = model.invoke(st.session_state.messages)
-#             st.write(response.content)
-
-#     # Add AI response
-#     st.session_state.messages.append(
-#         AIMessage(content=response.content)
-#     )
-
-
-
-
-
-
-
-
-
-
-
-
-
 import streamlit as st
 from dotenv import load_dotenv
+from langchain_groq import ChatGroq
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 load_dotenv()
-
-from langchain_groq import ChatGroq
-from langchain_core.messages import (
-    AIMessage,
-    SystemMessage,
-    HumanMessage
-)
+st.set_page_config(page_title="Mood Room", page_icon="🎭", initial_sidebar_state="expanded")
 
 
-# ---------------- MODEL ----------------
-
-model = ChatGroq(model="openai/gpt-oss-120b")
-
-
-# ---------------- PAGE CONFIG ----------------
-
-st.set_page_config(
-    page_title="AI Personality Chatbot",
-    page_icon="🤖",
-    layout="centered"
-)
+@st.cache_resource
+def get_model():
+    return ChatGroq(model="openai/gpt-oss-120b")
 
 
-# ---------------- CUSTOM CSS ----------------
+# name: (description, system prompt, accent, background, panel, bot bubble)
+MOODS = {
+    "Angry": ("Short fuse, loud replies", "You are an angry AI agent and you respond aggressively.",
+              "#ff6b4a", "#1f1116", "#2b171d", "#a8301a"),
+    "Funny": ("Jokes first", "You are a funny AI agent and you respond in a funny way.",
+              "#ffc94a", "#1c1810", "#2a2416", "#6b5312"),
+    "Sad": ("Heavy sighs", "You are a sad AI agent and you respond in a very sad way.",
+            "#6fb4ff", "#0f1724", "#172236", "#23456e"),
+}
 
-st.markdown("""
+state = st.session_state
+state.setdefault("mood", "Angry")
+state.setdefault("show_panel", True)
+
+
+def clear_chat():
+    state.messages = [SystemMessage(content=MOODS[state.mood][1])]
+
+
+def set_mood(name):
+    if name != state.mood:
+        state.mood = name
+        clear_chat()
+
+
+def toggle_panel():
+    state.show_panel = not state.show_panel
+
+
+if "messages" not in state:
+    clear_chat()
+
+_, _, accent, bg, panel, bubble = MOODS[state.mood]
+
+st.markdown(f"""
 <style>
-
-.stApp {
-    background: linear-gradient(135deg, #101827, #172554);
-    color: white;
-}
-
-.main-title {
-    text-align: center;
-    font-size: 38px;
-    font-weight: bold;
-    color: #ffffff;
-}
-
-.subtitle {
-    text-align: center;
-    color: #b0bec5;
-    font-size: 16px;
-    margin-bottom: 30px;
-}
-
-.mode-title {
-    font-size: 20px;
-    font-weight: bold;
-    color: #ffffff;
-    margin-bottom: 10px;
-}
-
-.stChatMessage {
-    border-radius: 15px;
-    padding: 12px;
-}
-
-div[data-testid="stChatInput"] {
-    border-radius: 15px;
-}
-
+.stApp, [data-testid="stHeader"], [data-testid="stBottom"] > div {{ background: {bg}; }}
+[data-testid="stSidebar"] {{ background: {panel}; }}
+[data-testid="stSidebarCollapseButton"] {{ display: none; }}
+.stApp h1, .stApp h2, .stApp p, .stApp li {{ color: #fff; }}
+h1 {{ color: {accent} !important; }}
+.stButton button {{ width: 100%; background: transparent; border: 2px solid {accent}; border-radius: 12px; }}
+.stButton button[data-testid="stBaseButton-primary"] {{ background: {bubble}; }}
+[data-testid="stChatMessage"] {{ background: {bubble}; border-radius: 16px; padding: 14px; }}
+[data-testid="stChatInput"] textarea {{ caret-color: {accent}; }}
 </style>
 """, unsafe_allow_html=True)
 
+if state.show_panel:
+    with st.sidebar:
+        st.header("Mood Room")
+        for name, info in MOODS.items():
+            st.button(name, key=f"mood_{name}", help=info[0], on_click=set_mood, args=(name,),
+                      type="primary" if name == state.mood else "secondary")
+        st.divider()
+        st.button("Clear chat", on_click=clear_chat)
+        st.button("« Hide panel", on_click=toggle_panel)
+else:
+    left, right = st.columns(2)
+    left.button("» Show panel", on_click=toggle_panel)
+    right.button("Clear chat", on_click=clear_chat)
 
-# ---------------- HEADER ----------------
+st.title(f"{state.mood} mode is on")
 
-st.markdown(
-    '<div class="main-title">🤖 AI Personality Chatbot</div>',
-    unsafe_allow_html=True
-)
+for m in state.messages[1:]:
+    with st.chat_message("user" if isinstance(m, HumanMessage) else "assistant"):
+        st.markdown(m.content)
 
-st.markdown(
-    '<div class="subtitle">Choose your AI personality and start chatting!</div>',
-    unsafe_allow_html=True
-)
-
-
-# ---------------- AI MODES ----------------
-
-modes = {
-    "😠 Angry Mode": "you are a angry ai agent and you respond aggresively",
-
-    "😂 Funny Mode": "you are a funny ai agent and you respond funny way",
-
-    "😢 Sad Mode": "you are a sad ai agent and you respond in very sad way"
-}
-
-
-st.markdown(
-    '<div class="mode-title">🎭 Choose Your AI Personality</div>',
-    unsafe_allow_html=True
-)
-
-choice = st.radio(
-    "Select your AI mode:",
-    options=list(modes.keys()),
-    horizontal=True,
-    label_visibility="collapsed"
-)
-
-
-# ---------------- CONVERSATION HISTORY ----------------
-
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-if "active_mode" not in st.session_state:
-    st.session_state.active_mode = None
-
-
-# Reset conversation when mode changes
-
-if st.session_state.active_mode != choice:
-
-    st.session_state.active_mode = choice
-
-    st.session_state.messages = [
-        SystemMessage(content=modes[choice])
-    ]
-
-
-st.divider()
-
-
-# ---------------- CHAT HISTORY DISPLAY ----------------
-
-for message in st.session_state.messages:
-
-    if isinstance(message, HumanMessage):
-
-        with st.chat_message("user", avatar="🧑"):
-            st.write(message.content)
-
-    elif isinstance(message, AIMessage):
-
-        with st.chat_message("assistant", avatar="🤖"):
-            st.write(message.content)
-
-
-# ---------------- CHAT INPUT ----------------
-
-prompt = st.chat_input("Type your message here...")
-
-
-if prompt:
-
-    if prompt == "0":
-
-        st.session_state.messages = [
-            SystemMessage(content=modes[choice])
-        ]
-
-        st.rerun()
-
-
-    # Display user message
-
-    st.session_state.messages.append(
-        HumanMessage(content=prompt)
-    )
-
-    with st.chat_message("user", avatar="🧑"):
-        st.write(prompt)
-
-
-    # Generate AI response
-
-    with st.chat_message("assistant", avatar="🤖"):
-
-        with st.spinner("AI is thinking..."):
-
-            response = model.invoke(
-                st.session_state.messages
-            )
-
-            st.write(response.content)
-
-
-    # Save AI response
-
-    st.session_state.messages.append(
-        AIMessage(content=response.content)
-    )
+if prompt := st.chat_input("Type your message..."):
+    state.messages.append(HumanMessage(content=prompt))
+    with st.chat_message("user"):
+        st.markdown(prompt)
+    with st.chat_message("assistant"):
+        try:
+            reply = st.write_stream(get_model().stream(state.messages))
+            state.messages.append(AIMessage(content=reply))
+        except Exception as e:
+            state.messages.pop()
+            st.error(f"Could not get a reply. Check your GROQ_API_KEY and internet. ({e})")
